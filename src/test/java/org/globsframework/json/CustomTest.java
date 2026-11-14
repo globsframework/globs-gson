@@ -56,20 +56,21 @@ public class CustomTest {
 
         static {
             final GlobTypeBuilder globTypeBuilder = GlobTypeBuilderFactory.create("Custom");
-            custom = globTypeBuilder.declareStringField("custom");
+            custom = globTypeBuilder.buildField("custom")
+                    .register(ToStringFieldJsonSerializer.class, new ToStringFieldJsonSerializer() {
+
+                        @Override
+                        public String serialize(Glob value) {
+                            return "TR_" + value.get(custom);
+                        }
+
+                        @Override
+                        public void deserialize(String value, MutableGlob glob) {
+                            glob.set(custom, value.substring(3));
+                        }
+                    })
+                    .asStringField();
             SECRET = globTypeBuilder.declareStringField("secret", JsonHideValue.UNIQUE_GLOB);
-            globTypeBuilder.register(custom, ToStringFieldJsonSerializer.class, new ToStringFieldJsonSerializer() {
-
-                @Override
-                public String serialize(Glob value) {
-                    return "TR_" + value.get(custom);
-                }
-
-                @Override
-                public void deserialize(String value, MutableGlob glob) {
-                    glob.set(custom, value.substring(3));
-                }
-            });
             TYPE = globTypeBuilder.build();
         }
     }

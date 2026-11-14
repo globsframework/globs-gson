@@ -267,7 +267,7 @@ public class ChangeSetGsonTest {
                 "]", jsonChangeSet);
 
         PreChangeSet preChangeSet = gson.fromJson(jsonChangeSet, PreChangeSet.class);
-        ((MutableGlob) master).set(DummyType.SUB_ELEMENT, null);
+        ((MutableGlob) master).setNull(DummyType.SUB_ELEMENT);
         ChangeSet actualChangeSet = preChangeSet.resolve(key -> {
 //            if (key.equals(master.getKey())) {
 //                return master;
