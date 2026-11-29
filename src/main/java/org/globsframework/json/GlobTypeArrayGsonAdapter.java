@@ -9,7 +9,7 @@ import org.globsframework.core.metamodel.GlobTypeResolver;
 import org.globsframework.core.metamodel.annotations.FieldName;
 import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
-import org.globsframework.json.annottations.UnknownAnnotation;
+import org.globsframework.json.annotations.UnknownAnnotation;
 
 import java.io.IOException;
 import java.util.Collection;

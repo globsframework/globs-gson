@@ -10,6 +10,7 @@ import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.MutableGlob;
 import org.globsframework.json.GlobJson;
 import org.globsframework.json.GlobJsonService;
+import org.globsframework.json.annotations.*;
 import org.globsframework.json.annottations.*;
 
 import java.io.IOException;
@@ -19,6 +20,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The implementation of {@link GlobJsonService}; thread-safe, and meant to be shared.
+ */
 public class JsonSerializerServiceImpl implements GlobJsonService {
     private final Map<GlobType, JsonFieldSerializer> serializerMap = new HashMap<>();
     private final Map<GlobType, JsonFieldSerializer> serializerHidSensibleDataMap = new HashMap<>();
@@ -48,6 +52,10 @@ public class JsonSerializerServiceImpl implements GlobJsonService {
         return serializerMap.get(globType);
     }
 
+    /**
+     * A serializer writing the string fields annotated {@code JsonHideValue} as {@code "****"}, for logs:
+     * {@code new GlobJsonImpl(type, service.getSerializerHide(type), service.getDeSerializer(type))}.
+     */
     public synchronized JsonFieldSerializer getSerializerHide(GlobType globType) {
         final JsonFieldSerializer jsonFieldSerializer = serializerHidSensibleDataMap.get(globType);
         if (jsonFieldSerializer != null) {

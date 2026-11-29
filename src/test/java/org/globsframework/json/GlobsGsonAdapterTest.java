@@ -16,7 +16,7 @@ import org.globsframework.core.metamodel.impl.DefaultGlobTypeBuilder;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.Key;
 import org.globsframework.core.model.MutableGlob;
-import org.globsframework.json.annottations.IsJsonContent;
+import org.globsframework.json.annotations.IsJsonContent;
 import org.globsframework.json.field.JsonSerializerServiceImpl;
 import org.junit.Assert;
 import org.junit.Test;

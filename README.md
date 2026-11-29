@@ -57,7 +57,7 @@ There are three implementations, on purpose:
 | `GlobsGson.createBuilder(resolver)` | a configured `Gson`, needed whenever a `GlobType`, a `GlobTypeSet` or a `ChangeSet` is involved, or when Globs are nested inside other Gson-serialized objects |
 | `GlobJsonService` / `JsonSerializerServiceImpl` | repeated encode/decode of the same type — it pre-compiles one serializer per field — and the only path supporting `ToStringFieldJsonSerializer`, `JsonHideValue` and the `JsonFlatten*` family |
 
-They do not all support the same annotations; `CLAUDE.md` has the coverage table.
+They do not all support the same annotations; `AGENTS.md` has the coverage table.
 
 ## Annotations
 

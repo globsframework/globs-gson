@@ -10,8 +10,8 @@ import org.globsframework.core.metamodel.fields.GlobField;
 import org.globsframework.core.metamodel.fields.IntegerField;
 import org.globsframework.core.metamodel.fields.StringField;
 import org.globsframework.core.model.Glob;
-import org.globsframework.json.annottations.AllJsonAnnotations;
-import org.globsframework.json.annottations.JsonDateTimeFormat;
+import org.globsframework.json.annotations.AllJsonAnnotations;
+import org.globsframework.json.annotations.JsonDateTimeFormat;
 import org.junit.Assert;
 import org.junit.Test;
 

@@ -9,9 +9,9 @@ import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.FieldSetter;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.MutableGlob;
-import org.globsframework.json.annottations.IsJsonContent;
-import org.globsframework.json.annottations.JsonAsObject;
-import org.globsframework.json.annottations.JsonValueAsField;
+import org.globsframework.json.annotations.IsJsonContent;
+import org.globsframework.json.annotations.JsonAsObject;
+import org.globsframework.json.annotations.JsonValueAsField;
 
 import java.io.IOException;
 import java.math.BigDecimal;

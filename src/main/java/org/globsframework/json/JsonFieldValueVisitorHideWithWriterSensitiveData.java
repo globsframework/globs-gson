@@ -2,7 +2,7 @@ package org.globsframework.json;
 
 import com.google.gson.stream.JsonWriter;
 import org.globsframework.core.metamodel.fields.StringField;
-import org.globsframework.json.annottations.JsonHideValue;
+import org.globsframework.json.annotations.JsonHideValue;
 
 public class JsonFieldValueVisitorHideWithWriterSensitiveData extends JsonFieldValueWithWriterVisitor {
     public static final JsonFieldValueVisitorHideWithWriterSensitiveData INSTANCE = new JsonFieldValueVisitorHideWithWriterSensitiveData();

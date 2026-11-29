@@ -7,7 +7,7 @@ import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.FieldSetter;
 import org.globsframework.core.model.Glob;
-import org.globsframework.json.annottations.IsJsonContent;
+import org.globsframework.json.annotations.IsJsonContent;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

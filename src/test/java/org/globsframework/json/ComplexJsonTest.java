@@ -8,6 +8,8 @@ import org.globsframework.core.metamodel.fields.GlobArrayField;
 import org.globsframework.core.metamodel.fields.StringField;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.MutableGlob;
+import org.globsframework.json.annotations.JsonAsObject;
+import org.globsframework.json.annotations.JsonValueAsField;
 import org.globsframework.json.annottations.*;
 import org.globsframework.json.field.JsonSerializerServiceImpl;
 import org.junit.Test;

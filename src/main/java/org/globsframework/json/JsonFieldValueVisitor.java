@@ -3,9 +3,9 @@ package org.globsframework.json;
 import com.google.gson.stream.JsonWriter;
 import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
-import org.globsframework.json.annottations.IsJsonContent;
-import org.globsframework.json.annottations.JsonAsObject;
-import org.globsframework.json.annottations.JsonValueAsField;
+import org.globsframework.json.annotations.IsJsonContent;
+import org.globsframework.json.annotations.JsonAsObject;
+import org.globsframework.json.annotations.JsonValueAsField;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

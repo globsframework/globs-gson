@@ -1,4 +1,4 @@
-package org.globsframework.json.annottations;
+package org.globsframework.json.annotations;
 
 import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.GlobTypeBuilder;

@@ -8,6 +8,11 @@ import java.io.Writer;
 import java.util.Arrays;
 import java.util.Collection;
 
+/**
+ * Reads and writes Globs of one type, from {@link GlobJsonService#get(GlobType)}. Same mapping as
+ * {@link GSonUtils} (unset fields not written, missing properties left unset), plus the options described
+ * on {@link GlobJsonService}.
+ */
 public interface GlobJson {
 
     void write(Glob data, Writer writer) throws IOException;

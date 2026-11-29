@@ -7,7 +7,7 @@ import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.GlobTypeResolver;
 import org.globsframework.core.metamodel.fields.Field;
 import org.globsframework.core.model.*;
-import org.globsframework.json.annottations.UnknownAnnotation;
+import org.globsframework.json.annotations.UnknownAnnotation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

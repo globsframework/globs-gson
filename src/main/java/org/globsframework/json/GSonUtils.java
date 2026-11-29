@@ -13,8 +13,8 @@ import org.globsframework.core.metamodel.fields.DateTimeField;
 import org.globsframework.core.metamodel.fields.Field;
 import org.globsframework.core.model.*;
 import org.globsframework.core.utils.Strings;
-import org.globsframework.json.annottations.JsonDateFormat;
-import org.globsframework.json.annottations.JsonDateTimeFormat;
+import org.globsframework.json.annotations.JsonDateFormat;
+import org.globsframework.json.annotations.JsonDateTimeFormat;
 import org.globsframework.json.helper.ISO8601Utils;
 
 import java.io.IOException;
@@ -35,10 +35,37 @@ import java.util.function.Consumer;
   Use GlobJsonService for this.
  */
 
+/**
+ * Reads and writes Globs, and GlobTypes, as JSON.
+ * <pre>{@code
+ * String json = GSonUtils.encode(order, false);        // {"id":1,"lines":[{"product":"bolt"}]}
+ * Glob back = GSonUtils.decode(json, Order.TYPE);
+ * Glob[] many = GSonUtils.decodeArray(jsonArray, Order.TYPE);
+ * }</pre>
+ * <b>Mapping.</b>
+ * <ul>
+ * <li>A Glob is a JSON object whose property names are the field names
+ *     ({@link org.globsframework.core.metamodel.fields.Field#getName()}).</li>
+ * <li>Unset fields are not written. On reading, a missing property leaves the field unset, an explicit
+ *     {@code null} sets it to null, and a property the type does not have is ignored. A value of the wrong
+ *     JSON kind throws.</li>
+ * <li>Nested Globs are objects, Glob arrays are arrays of objects, a union value is an object with one
+ *     property named after the type of the value: {@code {"shape":{"Circle":{"radius":1.0}}}}.</li>
+ * <li>{@code BigDecimal} is written as a JSON number, dates and date-times as ISO-8601 strings unless the
+ *     field carries a {@code JsonDateFormat} / {@code JsonDateTimeFormat} annotation.</li>
+ * <li>{@code withKind = true} adds a {@code "_kind"} property holding the type name, which lets
+ *     {@link #decode(String, GlobTypeResolver)} find the type of a document it does not know in advance.</li>
+ * </ul>
+ */
 public class GSonUtils {
     public static Map<String, DateTimeFormatter> CACHE_DATE = new ConcurrentHashMap<>();
     public static Map<Field, FormaterForDateTime> CACHE_DATE_TIME = new ConcurrentHashMap<>();
 
+    /**
+     * Reads a JSON object as a Glob of {@code globType}. See the class comment for the mapping.
+     *
+     * @return a Glob whose fields are set for the properties present in the JSON
+     */
     public static Glob decode(String json, GlobType globType) {
         return decode(new NoLockStringReader(json), globType);
     }
@@ -67,6 +94,12 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Reads a JSON object whose type is given by its {@code "_kind"} property, as written by
+     * {@link #encode(Glob, boolean) encode(glob, true)}.
+     *
+     * @param resolver finds the type from the value of {@code "_kind"}
+     */
     public static Glob decode(String json, GlobTypeResolver resolver) {
         try {
             return GlobGSonDeserializer.read(new JsonReader(new NoLockStringReader(json)), resolver);
@@ -83,6 +116,9 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Reads a JSON array of objects, all of {@code globType}.
+     */
     public static Glob[] decodeArray(String str, GlobType globType) {
         return decodeArray(new NoLockStringReader(str), globType);
     }
@@ -146,6 +182,10 @@ public class GSonUtils {
         return count;
     }
 
+    /**
+     * Like {@link #encode(Glob, boolean) encode(glob, true)}, but the string fields annotated
+     * {@code JsonHideValue} are written as {@code "****"}: for logs.
+     */
     public static String encodeHidSensitiveData(Glob glob) {
         StringBuilder stringBuilder = new StringBuilder();
         Writer out = new StringWriterToBuilder(stringBuilder);
@@ -153,10 +193,18 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Same as {@link #encode(Glob, boolean) encode(glob, false)}.
+     */
     public static String encode(Glob glob) {
         return encode(glob, false);
     }
 
+    /**
+     * Writes a Glob as a compact JSON object. See the class comment for the mapping.
+     *
+     * @param withKind whether to add a {@code "_kind"} property with the type name
+     */
     public static String encode(Glob glob, boolean withKind) {
         StringBuilder stringBuilder = new StringBuilder();
         Writer out = new StringWriterToBuilder(stringBuilder);
@@ -186,6 +234,9 @@ public class GSonUtils {
         return niceEncode(glob, false);
     }
 
+    /**
+     * Like {@link #encode(Glob, boolean)}, indented for a human reader.
+     */
     public static String niceEncode(Glob glob, boolean withKind) {
         StringBuilder stringBuilder = new StringBuilder();
         Writer out = new StringWriterToBuilder(stringBuilder);
@@ -193,6 +244,11 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Writes the description of a type as JSON: its name, its fields with their kinds and annotations, and the
+     * types it depends on (nested Glob types, annotation types). Read it back with
+     * {@link #decodeGlobType(String, GlobTypeResolver, boolean)}.
+     */
     public static String encodeGlobType(GlobType globType) {
         if (globType == null) {
             return null;
@@ -202,6 +258,24 @@ public class GSonUtils {
         return gson.toJson(globTypeSet);
     }
 
+    /**
+     * Rebuilds a type from the JSON written by {@link #encodeGlobType(GlobType)}. The result is a new
+     * {@code GlobType}, distinct from the one that was encoded; nested types are rebuilt too.
+     * <p>
+     * Annotations are Globs whose types must be resolved by name, including {@code KeyField}: pass a resolver
+     * that knows them: {@code AllJsonAnnotations.RESOLVER} (core and JSON annotations), chained with the
+     * annotation models of other modules if needed ({@code GlobTypeResolver.chain(...)}).
+     * <pre>{@code
+     * GlobType type = GSonUtils.decodeGlobType(json, AllJsonAnnotations.RESOLVER, false);
+     * Glob data = GSonUtils.decode(dataJson, type);
+     * }</pre>
+     *
+     * @param resolver finds the annotation types (and other referenced types) by name
+     * @param ignore   what to do with an annotation whose type the resolver does not know: {@code false}
+     *                 throws {@code TypeNotFound}, {@code true} drops the annotation silently. Beware that
+     *                 with {@code true} and a resolver that does not know {@code KeyField}, the rebuilt type
+     *                 has no key.
+     */
     public static GlobType decodeGlobType(String json, GlobTypeResolver resolver, boolean ignore) {
         Gson gson = GlobsGson.createBuilder(resolver, ignore).create();
         GlobTypeSet globTypeSet = gson.fromJson(json, GlobTypeSet.class);

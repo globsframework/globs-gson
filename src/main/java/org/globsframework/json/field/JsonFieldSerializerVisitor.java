@@ -11,10 +11,10 @@ import org.globsframework.core.model.MutableGlob;
 import org.globsframework.core.model.globaccessor.get.*;
 import org.globsframework.core.model.globaccessor.set.*;
 import org.globsframework.json.*;
-import org.globsframework.json.annottations.IsJsonContent;
-import org.globsframework.json.annottations.JsonAsObject;
-import org.globsframework.json.annottations.JsonHideValue;
-import org.globsframework.json.annottations.JsonValueAsField;
+import org.globsframework.json.annotations.IsJsonContent;
+import org.globsframework.json.annotations.JsonAsObject;
+import org.globsframework.json.annotations.JsonHideValue;
+import org.globsframework.json.annotations.JsonValueAsField;
 
 import java.io.IOException;
 import java.math.BigDecimal;
