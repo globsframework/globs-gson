@@ -190,7 +190,7 @@ public abstract class GSonVisitor implements FieldVisitorWithTwoContext<JsonElem
             }
         }
         throw new RuntimeException("For " + field.getFullName() + " one of " + field.getTargetTypes() +
-                " is expected got : " + asJsonObject);
+                                   " is expected got : " + asJsonObject);
     }
 
     abstract Glob readGlob(JsonObject jsonObject, GlobType globType);

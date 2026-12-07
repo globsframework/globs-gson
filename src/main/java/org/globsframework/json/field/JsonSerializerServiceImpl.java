@@ -11,7 +11,6 @@ import org.globsframework.core.model.MutableGlob;
 import org.globsframework.json.GlobJson;
 import org.globsframework.json.GlobJsonService;
 import org.globsframework.json.annotations.*;
-import org.globsframework.json.annottations.*;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -126,8 +125,7 @@ public class JsonSerializerServiceImpl implements GlobJsonService {
 
             }
             serializerHidSensibleDataMap.put(globType, new GlobJsonFieldSerializer(serializersHideSensibleData));
-        }
-        else {
+        } else {
             serializerMap.put(globType, new GlobJsonFieldSerializer(serializers));
             deSerializerMap.put(globType, new GlobJsonFieldDeSerializer(deSerializers));
             serializerHidSensibleDataMap.put(globType, new GlobJsonFieldSerializer(serializersHideSensibleData));

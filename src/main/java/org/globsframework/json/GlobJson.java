@@ -24,11 +24,11 @@ public interface GlobJson {
 
     void write(Collection<Glob> data, Writer writer, boolean withKind) throws IOException;
 
-    default void write(Glob[] data, Writer writer) throws IOException{
+    default void write(Glob[] data, Writer writer) throws IOException {
         write(Arrays.asList(data), writer);
     }
 
-    default void write(Glob[] data, Writer writer, boolean withKind) throws IOException{
+    default void write(Glob[] data, Writer writer, boolean withKind) throws IOException {
         write(Arrays.asList(data), writer, withKind);
     }
 

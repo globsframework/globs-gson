@@ -10,7 +10,7 @@ import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.MutableGlob;
 import org.globsframework.json.annotations.JsonAsObject;
 import org.globsframework.json.annotations.JsonValueAsField;
-import org.globsframework.json.annottations.*;
+import org.globsframework.json.annotations.*;
 import org.globsframework.json.field.JsonSerializerServiceImpl;
 import org.junit.Test;
 

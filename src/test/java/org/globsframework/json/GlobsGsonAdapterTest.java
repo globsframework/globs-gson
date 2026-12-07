@@ -62,19 +62,6 @@ public class GlobsGsonAdapterTest {
             DATA = globTypeBuilder.declareStringField("data", IsJsonContent.UNIQUE_GLOB);
             VALUE = globTypeBuilder.declareDoubleField("value");
             TYPE = globTypeBuilder.build();
-//            final GlobTypeLoader testLocalType = GlobTypeLoaderFactory.create(LocalType.class, "test local type", true);
-//            testLocalType.load();
-//            testLocalType.register(CUSTOM, ToStringFieldJsonSerializer.class, new ToStringFieldJsonSerializer() {
-//                @Override
-//                public String serialize(Glob value) {
-//                    return "__" + value.get(LocalType.CUSTOM);
-//                }
-//
-//                @Override
-//                public void deserialize(String value, MutableGlob glob) {
-//                    glob.set(LocalType.CUSTOM, value.substring(2));
-//                }
-//            });
         }
     }
 

@@ -11,7 +11,10 @@ import org.globsframework.core.metamodel.GlobTypeResolver;
 import org.globsframework.core.metamodel.fields.DateField;
 import org.globsframework.core.metamodel.fields.DateTimeField;
 import org.globsframework.core.metamodel.fields.Field;
-import org.globsframework.core.model.*;
+import org.globsframework.core.model.FieldSetter;
+import org.globsframework.core.model.FieldValues;
+import org.globsframework.core.model.Glob;
+import org.globsframework.core.model.Key;
 import org.globsframework.core.utils.Strings;
 import org.globsframework.json.annotations.JsonDateFormat;
 import org.globsframework.json.annotations.JsonDateTimeFormat;
@@ -335,7 +338,8 @@ public class GSonUtils {
     public static void encodeFieldValues(Writer out, FieldValues fieldValues) {
         try {
             JsonWriter jsonWriter = new JsonWriter(out);
-            jsonWriter.beginObject();;
+            jsonWriter.beginObject();
+            ;
             fieldValues.safeAccept(JsonFieldValueWithWriterVisitor.INSTANCE, jsonWriter);
             jsonWriter.endObject();
         } catch (IOException e) {
@@ -543,8 +547,7 @@ public class GSonUtils {
             for (Glob v : glob) {
                 if (v == null) {
                     jsonWriter.nullValue();
-                }
-                else {
+                } else {
                     jsonWriter.beginObject();
                     if (withKind) {
                         jsonWriter.name(GlobsGson.KIND_NAME).value(v.getType().getName());
@@ -662,7 +665,7 @@ public class GSonUtils {
 
         public int read(char cbuf[], int off, int len) throws IOException {
             if ((off < 0) || (off > cbuf.length) || (len < 0) ||
-                    ((off + len) > cbuf.length) || ((off + len) < 0)) {
+                ((off + len) > cbuf.length) || ((off + len) < 0)) {
                 throw new IndexOutOfBoundsException();
             } else if (len == 0) {
                 return 0;

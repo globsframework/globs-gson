@@ -161,7 +161,7 @@ class GlobTypeArrayGsonAdapter extends TypeAdapter<GlobType> {
         writeAnnotations(out,
                 field.streamAnnotations()
                         .filter(glob -> glob.getType() != FieldName.TYPE ||
-                                !glob.get(FieldName.NAME).equals(field.getName())));
+                                        !glob.get(FieldName.NAME).equals(field.getName())));
         out.endObject();
         return out;
     }

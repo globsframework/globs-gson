@@ -18,5 +18,6 @@ import org.globsframework.core.model.MutableGlob;
  */
 public interface ToStringFieldJsonSerializer {
     String serialize(Glob value);
+
     void deserialize(String value, MutableGlob glob);
 }

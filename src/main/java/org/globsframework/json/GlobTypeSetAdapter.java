@@ -7,7 +7,6 @@ import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.GlobTypeResolver;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -76,6 +75,7 @@ public class GlobTypeSetAdapter extends TypeAdapter<GlobTypeSet> {
 
     static class ReadGlobType implements Supplier<GlobType> {
         GlobType globType;
+
         @Override
         public GlobType get() {
             return globType;

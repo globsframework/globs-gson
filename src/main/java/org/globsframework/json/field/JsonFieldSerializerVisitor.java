@@ -10,7 +10,9 @@ import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.MutableGlob;
 import org.globsframework.core.model.globaccessor.get.*;
 import org.globsframework.core.model.globaccessor.set.*;
-import org.globsframework.json.*;
+import org.globsframework.json.GSonUtils;
+import org.globsframework.json.GlobGSonDeserializer;
+import org.globsframework.json.ToStringFieldJsonSerializer;
 import org.globsframework.json.annotations.IsJsonContent;
 import org.globsframework.json.annotations.JsonAsObject;
 import org.globsframework.json.annotations.JsonHideValue;
@@ -630,7 +632,7 @@ public class JsonFieldSerializerVisitor implements FieldVisitor {
             } else if (parse.isJsonObject()) {
                 setAccessor.set(mutableGlob, GlobGSonDeserializer.GSON.toJson(parse.getAsJsonObject()));
             } else if (parse.isJsonPrimitive()) {
-                setAccessor.set(mutableGlob,  GlobGSonDeserializer.GSON.toJson(parse.getAsJsonPrimitive()));
+                setAccessor.set(mutableGlob, GlobGSonDeserializer.GSON.toJson(parse.getAsJsonPrimitive()));
             } else {
                 throw new RuntimeException(parse.toString() + " not managed in " + field.getFullName());
             }
@@ -795,8 +797,7 @@ public class JsonFieldSerializerVisitor implements FieldVisitor {
             while (jsonReader.peek() != JsonToken.END_ARRAY) {
                 if (jsonReader.peek() == JsonToken.NULL) {
                     objs.add(null);
-                }
-                else {
+                } else {
                     final MutableGlob instantiate = targetType.instantiate();
                     jsonReader.beginObject();
                     jsonFieldDeSerializer.deserialize(jsonReader, instantiate);
@@ -829,8 +830,7 @@ public class JsonFieldSerializerVisitor implements FieldVisitor {
                 for (Glob v : value) {
                     if (v == null) {
                         jsonWriter.nullValue();
-                    }
-                    else {
+                    } else {
                         jsonWriter.beginObject();
                         jsonFieldSerializer.write(v, jsonWriter);
                         jsonWriter.endObject();
@@ -1279,8 +1279,7 @@ public class JsonFieldSerializerVisitor implements FieldVisitor {
             if (jsonReader.peek() == JsonToken.NULL) {
                 jsonReader.nextNull();
                 setAccessor.set(mutableGlob, null);
-            }
-            else {
+            } else {
                 GlobType globType = field.getTargetType(name);
                 final JsonFieldDeSerializer deSerializer = jsonSerializerService.getDeSerializer(globType);
                 final MutableGlob ch = globType.instantiate();

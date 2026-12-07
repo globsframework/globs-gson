@@ -184,7 +184,7 @@ public class JsonFieldValueVisitor implements FieldValueVisitor {
             Field fieldValueToUseAsName = field.getTargetType().findFieldWithAnnotation(JsonValueAsField.UNIQUE_KEY);
             if (fieldValueToUseAsName == null) {
                 throw new RuntimeException("A field with " + JsonValueAsField.TYPE.getName() + " annotation is expected after " +
-                        JsonAsObject.TYPE.getName() + " for " + field.getFullName());
+                                           JsonAsObject.TYPE.getName() + " for " + field.getFullName());
             }
             for (Glob glob : value) {
                 Object value1 = glob.getValue(fieldValueToUseAsName);
@@ -214,8 +214,7 @@ public class JsonFieldValueVisitor implements FieldValueVisitor {
                         jsonWriter.beginObject();
                         addGlobAttributes(v);
                         jsonWriter.endObject();
-                    }
-                    else {
+                    } else {
                         jsonWriter.nullValue();
                     }
                 }
@@ -256,8 +255,7 @@ public class JsonFieldValueVisitor implements FieldValueVisitor {
                     addGlobAttributes(v);
                     jsonWriter.endObject();
                     jsonWriter.endObject();
-                }
-                else {
+                } else {
                     jsonWriter.nullValue();
                 }
             }
