@@ -82,7 +82,7 @@ used by `GlobGsonAdapter` and `KeyGsonAdapter`, calls `GSonUtils.getCachedDate*F
 
 ## Annotation convention
 
-A JSON annotation is one file under `json/annottations/` (note the spelling of the package):
+A JSON annotation is one file under `json/annotations/`:
 `Xxx.java`, the glob-native annotation — a `GlobType TYPE` built with `GlobTypeBuilderFactory`, plus
 `UNIQUE_KEY` / `UNIQUE_GLOB` (or fields, when the annotation is parameterized like
 `JsonDateTimeFormat`). This is what runtime code tests with `field.hasAnnotation(Xxx.UNIQUE_KEY)`.

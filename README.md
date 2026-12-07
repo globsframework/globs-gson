@@ -61,7 +61,7 @@ They do not all support the same annotations; `AGENTS.md` has the coverage table
 
 ## Annotations
 
-Under `json/annottations/` (note the spelling), each as the usual Glob + `@interface` pair, registered in
+Under `json/annotations/`, each as the usual Glob + `@interface` pair, registered in
 `AllJsonAnnotations`:
 
 | Annotation | Effect |
