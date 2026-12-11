@@ -86,8 +86,7 @@ public class CookbookTest {
 
         static {
             GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Drawing");
-            @SuppressWarnings("unchecked")
-            Supplier<GlobType>[] kinds = new Supplier[]{() -> Circle.TYPE};
+            List<Supplier<GlobType>> kinds = List.of(() -> Circle.TYPE);
             MAIN = builder.declareGlobUnionField("main", kinds);
             TYPE = builder.build();
         }
