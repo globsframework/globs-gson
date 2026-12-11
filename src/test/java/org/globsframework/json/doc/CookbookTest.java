@@ -9,10 +9,14 @@ import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.utils.exceptions.TypeNotFound;
 import org.globsframework.json.GSonUtils;
+import com.google.gson.Gson;
+import org.globsframework.core.model.MutableGlob;
 import org.globsframework.json.annotations.AllJsonAnnotations;
+import org.globsframework.json.annotations.IsJsonContent;
 import org.globsframework.json.annotations.JsonHideValue;
 import org.junit.Test;
 
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -89,6 +93,28 @@ public class CookbookTest {
         }
     }
 
+    public static class Invoice {
+        public static final GlobType TYPE;
+        public static final StringField CODE;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Invoice");
+            CODE = builder.declareStringField("code", KeyField.ZERO);
+            TYPE = builder.build();
+        }
+    }
+
+    public static class Item {
+        public static final GlobType TYPE;
+        public static final StringField EXTRA;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Item");
+            EXTRA = builder.declareStringField("extra", IsJsonContent.UNIQUE_GLOB);
+            TYPE = builder.build();
+        }
+    }
+
     static Glob order() {
         return Order.TYPE.instantiate()
                 .set(Order.REGION, "eu").set(Order.NUMBER, 42L)
@@ -114,6 +140,38 @@ public class CookbookTest {
 
         assertEquals(2, GSonUtils.decodeArray("[{\"region\":\"a\"},{\"region\":\"b\"}]", Order.TYPE).length);
         assertTrue(GSonUtils.niceEncode(order(), false).contains("\n"));
+    }
+
+    @Test
+    public void arrays() throws Exception {
+        List<Glob> orders = List.of(order(), Order.TYPE.instantiate().set(Order.REGION, "us").set(Order.COMMENT, null));
+        String array = GSonUtils.encode(orders.toArray(Glob[]::new), false);
+        assertTrue(array, array.startsWith("[") && !array.contains("_kind"));
+        StringWriter writer = new StringWriter();
+        GSonUtils.encode(writer, orders, false, false);
+        assertEquals(GSonUtils.normalize(array), GSonUtils.normalize(writer.toString()));
+        List<Glob> back = List.of(GSonUtils.decodeArray(array, Order.TYPE));
+        assertEquals(2, back.size());
+        assertEquals("bolt", back.get(0).get(Order.LINES)[0].get(Line.PRODUCT));
+        assertFalse(back.get(0).isSet(Order.COMMENT));                       // unset stays unset
+        assertTrue(back.get(1).isSet(Order.COMMENT) && back.get(1).isNull(Order.COMMENT));   // null stays null
+        assertEquals(0, GSonUtils.decodeArray("[]", Order.TYPE).length);
+
+        MutableGlob copy = GSonUtils.decode(GSonUtils.encode(order(), false), Order.TYPE).duplicate();
+        copy.set(Order.COMMENT, "changed");
+        assertEquals("changed", copy.get(Order.COMMENT));
+        try {
+            new Gson().toJson(order());
+            fail("plain Gson cannot write a Glob");
+        } catch (RuntimeException | StackOverflowError expected) {
+        }
+    }
+
+    @Test
+    public void rawJsonContent() {
+        Glob glob = GSonUtils.decode("{\"extra\":{\"color\":\"red\",\"sizes\":[1,2]}}", Item.TYPE);
+        assertEquals("{\"color\":\"red\",\"sizes\":[1,2]}", glob.get(Item.EXTRA));
+        assertEquals("{\"extra\":{\"color\":\"red\",\"sizes\":[1,2]}}", GSonUtils.encode(glob, false));
     }
 
     @Test
@@ -143,6 +201,14 @@ public class CookbookTest {
         assertTrue(json, json.contains("\"_kind\":\"Order\""));
         Glob any = GSonUtils.decode(json, name -> name.equals("Order") ? Order.TYPE : null);
         assertSame(Order.TYPE, any.getType());
+        GlobTypeResolver both = GlobTypeResolver.from(Order.TYPE, Invoice.TYPE);
+        assertSame(Order.TYPE, GSonUtils.decode(json, both).getType());
+        assertSame(Invoice.TYPE, GSonUtils.decode(GSonUtils.encode(Invoice.TYPE.instantiate().set(Invoice.CODE, "I1"), true), both).getType());
+        try {
+            GSonUtils.decode(json.replace("\"Order\"", "\"Other\""), both);
+            fail("an unknown _kind must throw");
+        } catch (TypeNotFound expected) {
+        }
     }
 
     @Test

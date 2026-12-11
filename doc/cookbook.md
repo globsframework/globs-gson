@@ -5,9 +5,19 @@ type, set/unset). Every snippet is executed by
 `src/test/java/org/globsframework/json/doc/CookbookTest.java`: keep the two in sync.
 
 ```java
-
-
+import org.globsframework.json.GSonUtils;                          // encode / decode, Globs and GlobTypes
+import org.globsframework.json.annotations.AllJsonAnnotations;     // RESOLVER for decodeGlobType
+import org.globsframework.json.annotations.IsJsonContent;          // field annotations: json.annotations
+import org.globsframework.json.annotations.JsonHideValue;
+import org.globsframework.json.GlobJsonService;                    // the precompiled path (end of this page)
+import org.globsframework.json.GlobJson;
+import org.globsframework.json.ToStringFieldJsonSerializer;
+import org.globsframework.json.field.JsonSerializerServiceImpl;
+import org.globsframework.core.metamodel.GlobTypeResolver;         // core: type name -> GlobType
 ```
+
+There is no Jackson and no plain `Gson` on a Glob: a `Glob` is not a bean, `new Gson().toJson(glob)`
+fails. Go through `GSonUtils` (or `GlobJsonService`).
 
 ## Globs ⇄ JSON
 
@@ -17,6 +27,16 @@ Glob back = GSonUtils.decode(json, Order.TYPE);
 Glob[] many = GSonUtils.decodeArray("[{…},{…}]", Order.TYPE);
 String pretty = GSonUtils.niceEncode(order, false);     // indented
 ```
+
+Several Globs as one JSON array (`decodeArray` reads it back, `[]` gives an empty array):
+
+```java
+String array = GSonUtils.encode(orders.toArray(Glob[]::new), false);   // [{…},{…}], no "_kind"
+GSonUtils.encode(writer, orders, false, false);                          // a Collection<Glob> to a Writer
+List<Glob> back = List.of(GSonUtils.decodeArray(array, Order.TYPE));
+```
+
+`decode` returns a `Glob`; call `duplicate()` on it for a `MutableGlob` to modify.
 
 Mapping:
 
@@ -30,12 +50,29 @@ Mapping:
 - `BigDecimal` is a JSON number; `LocalDate` / `ZonedDateTime` are ISO-8601 strings (unless the field
   has a `JsonDateFormat` / `JsonDateTimeFormat` annotation).
 
+## Raw JSON in a string field
+
+A string field annotated `IsJsonContent` holds a JSON value as text: decoding stores the object (or
+array) found there as its JSON text, encoding writes the text back as JSON, not as a quoted string.
+
+```java
+EXTRA = builder.declareStringField("extra", IsJsonContent.UNIQUE_GLOB);
+Glob glob = GSonUtils.decode("{\"extra\":{\"color\":\"red\",\"sizes\":[1,2]}}", Item.TYPE);
+String text = glob.get(Item.EXTRA);                     // {"color":"red","sizes":[1,2]}
+String json = GSonUtils.encode(glob, false);            // {"extra":{"color":"red","sizes":[1,2]}}
+```
+
 ## Documents of several types: `_kind`
 
 ```java
 String json = GSonUtils.encode(glob, true);              // adds "_kind":"Order"
 Glob any = GSonUtils.decode(json, name -> name.equals("Order") ? Order.TYPE : null);   // a GlobTypeResolver
+Glob some = GSonUtils.decode(json, GlobTypeResolver.from(Order.TYPE, Invoice.TYPE));  // a fixed set of types
 ```
+
+The `_kind` value is the type name (the one given to `GlobTypeBuilderFactory.create`); dispatch on
+`glob.getType()`. A `_kind` the resolver does not know (it returns null) throws core's `TypeNotFound`
+(`org.globsframework.core.utils.exceptions`): catch it to report your own error.
 
 ## Hiding values in logs
 

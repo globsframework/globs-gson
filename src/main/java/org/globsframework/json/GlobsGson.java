@@ -7,6 +7,13 @@ import org.globsframework.core.metamodel.GlobTypeResolver;
 import org.globsframework.core.model.ChangeSet;
 import org.globsframework.core.model.Glob;
 
+/**
+ * Encodes {@link Glob}s and {@link GlobType}s to JSON and back, on top of Gson; see
+ * {@link GSonUtils} for the usual static entry points.
+ * <p>
+ * Executed examples (cookbook): <a href="https://raw.githubusercontent.com/globsframework/globs-gson/main/doc/cookbook.md">globs-gson/doc/cookbook.md</a>
+ * on GitHub — also bundled in this jar and in its {@code -sources.jar} under {@code META-INF/globs/cookbook.md}.
+ */
 public class GlobsGson {
 
     public static final String KIND_NAME = "_kind";
