@@ -285,6 +285,10 @@ public class GSonUtils {
         return globTypeSet.globType[0];
     }
 
+    /**
+     * Like {@link #decodeGlobType(String, GlobTypeResolver, boolean)}, but an empty result is
+     * {@link Optional#empty()}: a JSON {@code null} or an empty array.
+     */
     public static Optional<GlobType> decodeOptGlobType(String json, GlobTypeResolver resolver, boolean ignore) {
         Gson gson = GlobsGson.createBuilder(resolver, ignore).create();
         GlobTypeSet globTypeSet = gson.fromJson(json, GlobTypeSet.class);

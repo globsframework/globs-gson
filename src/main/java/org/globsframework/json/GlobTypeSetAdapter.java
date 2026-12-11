@@ -11,12 +11,34 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+/**
+ * Gson adapter writing a {@link GlobTypeSet} as a JSON array of type descriptions, and reading it back into
+ * new {@code GlobType} instances. {@link GlobsGson#create} registers it; build one yourself only for a
+ * non-default option.
+ * <p>
+ * When reading, a type name met in a field or an annotation is looked up first in the resolver, then among
+ * the types of the same document. The types of one document may therefore refer to each other in any order,
+ * while a type the resolver already knows ({@code KeyField} and the other annotation
+ * types, typically) is reused rather than rebuilt. A name found in neither place fails the read, unless it
+ * is an annotation and {@code ignoreUnknownAnnotation} is true.
+ * <p>
+ * A {@code null} JSON value reads as an empty set; anything other than an array throws.
+ */
 public class GlobTypeSetAdapter extends TypeAdapter<GlobTypeSet> {
     GlobTypeArrayGsonAdapter globTypeArrayGsonAdapter;
     private boolean forceSort;
     private GlobTypeResolver globTypeResolver;
     private boolean ignoreUnknownAnnotation;
 
+    /**
+     * @param forceSort               write each type's annotations sorted by type name, for a stable output
+     *                                (tests, diffs); {@code false} keeps the declaration order
+     * @param globTypeResolver        finds, by name, the types not described in the document — annotation types
+     *                                above all: {@code AllJsonAnnotations.RESOLVER}, chained with your own
+     * @param ignoreUnknownAnnotation {@code true} drops, silently, an annotation whose type is found nowhere;
+     *                                {@code false} fails the read. With {@code true} and a resolver that does
+     *                                not know {@code KeyField}, the rebuilt types lose their key.
+     */
     public GlobTypeSetAdapter(boolean forceSort, GlobTypeResolver globTypeResolver, boolean ignoreUnknownAnnotation) {
         this.forceSort = forceSort;
         this.globTypeResolver = globTypeResolver;
