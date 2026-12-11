@@ -28,7 +28,7 @@ public class ISO8601Utils {
 
         padInt(formatted, date.getYear(), "yyyy".length());
         formatted.append('-');
-        padInt(formatted, date.getMonthValue() + 1, "MM".length());
+        padInt(formatted, date.getMonthValue(), "MM".length());
         formatted.append('-');
         padInt(formatted, date.getDayOfMonth(), "dd".length());
         formatted.append('T');
