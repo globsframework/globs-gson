@@ -31,13 +31,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-
-
-/*
-  GsonUtils do not manage Custom serialization/deserialization via ToStringFieldJsonSerializer
-  Use GlobJsonService for this.
- */
-
 /**
  * Reads and writes Globs, and GlobTypes, as JSON.
  * <pre>{@code
@@ -59,13 +52,35 @@ import java.util.function.Consumer;
  * <li>{@code withKind = true} adds a {@code "_kind"} property holding the type name, which lets
  *     {@link #decode(String, GlobTypeResolver)} find the type of a document it does not know in advance.</li>
  * </ul>
+ * <b>Custom serializers are not applied.</b> {@code GSonUtils} does not use the custom field
+ * serialization/deserialization declared with {@code ToStringFieldJsonSerializer}; use
+ * {@link GlobJsonService} when a type relies on it.
+ * <p>
+ * <b>Overloads.</b> Most methods come in a {@code String} flavour and a {@link Reader} / {@link Writer} flavour
+ * that streams without building the whole document in memory. The {@code String} flavours go through
+ * {@link NoLockStringReader} and {@link StringWriterToBuilder}, which avoid the synchronization of
+ * {@code StringReader} / {@code StringWriter}. Methods never close the given reader or writer.
+ * <p>
+ * <b>Errors.</b> I/O errors and malformed JSON are rethrown unchecked ({@code RuntimeException} or Gson's
+ * {@code IllegalStateException}).
+ * <p>
+ * All methods are static and thread-safe; the date formatter caches are concurrent maps.
  */
 public class GSonUtils {
+    /**
+     * Cache of the {@link DateTimeFormatter}s built from {@code JsonDateFormat} patterns, keyed by pattern.
+     * Filled by {@link #getCachedDateFormatter(DateField)}; exposed for that purpose only.
+     */
     public static Map<String, DateTimeFormatter> CACHE_DATE = new ConcurrentHashMap<>();
+    /**
+     * Cache of the date-time formatter chosen for each field, filled by
+     * {@link #getCachedDateTimeFormatter(DateTimeField)}; exposed for that purpose only.
+     */
     public static Map<Field, FormaterForDateTime> CACHE_DATE_TIME = new ConcurrentHashMap<>();
 
     /**
      * Reads a JSON object as a Glob of {@code globType}. See the class comment for the mapping.
+     * The document must be an object: a top-level JSON {@code null} throws.
      *
      * @return a Glob whose fields are set for the properties present in the JSON
      */
@@ -73,6 +88,9 @@ public class GSonUtils {
         return decode(new NoLockStringReader(json), globType);
     }
 
+    /**
+     * Same as {@link #decode(String, GlobType)}, reading from {@code reader}.
+     */
     public static Glob decode(Reader reader, GlobType globType) {
         Glob glob = null;
         try {
@@ -86,6 +104,11 @@ public class GSonUtils {
         return glob;
     }
 
+    /**
+     * Reads a JSON object of {@code globType} into an existing setter (typically a {@code MutableGlob})
+     * instead of creating a Glob. Only the properties present in the JSON are set; the other fields of
+     * {@code fieldSetter} keep their values, so this merges a partial document into a Glob.
+     */
     public static void decode(Reader reader, GlobType globType, FieldSetter<?> fieldSetter) {
         try {
             JsonReader in = new JsonReader(reader);
@@ -99,9 +122,12 @@ public class GSonUtils {
 
     /**
      * Reads a JSON object whose type is given by its {@code "_kind"} property, as written by
-     * {@link #encode(Glob, boolean) encode(glob, true)}.
+     * {@link #encode(Glob, boolean) encode(glob, true)}. {@code "_kind"} is fastest as the first property
+     * (the fields are then read directly); elsewhere in the object it is still found, at the cost of buffering
+     * the object. An object without {@code "_kind"} throws.
      *
      * @param resolver finds the type from the value of {@code "_kind"}
+     * @return the Glob, or {@code null} for a JSON {@code null}
      */
     public static Glob decode(String json, GlobTypeResolver resolver) {
         try {
@@ -111,6 +137,9 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Same as {@link #decode(String, GlobTypeResolver)}, reading from {@code reader}.
+     */
     public static Glob decode(Reader reader, GlobTypeResolver resolver) {
         try {
             return GlobGSonDeserializer.read(new JsonReader(reader), resolver);
@@ -120,22 +149,37 @@ public class GSonUtils {
     }
 
     /**
-     * Reads a JSON array of objects, all of {@code globType}.
+     * Reads a JSON array of objects, all of {@code globType}. A {@code null} element gives a {@code null}
+     * entry in the result.
      */
     public static Glob[] decodeArray(String str, GlobType globType) {
         return decodeArray(new NoLockStringReader(str), globType);
     }
 
+    /**
+     * Same as {@link #decodeArray(String, GlobType)}, reading from {@code reader}.
+     */
     public static Glob[] decodeArray(Reader reader, GlobType globType) {
         List<Glob> globs = new ArrayList<>();
         decodeArray(reader, globType, globs::add);
         return globs.toArray(new Glob[0]);
     }
 
+    /**
+     * Streaming form of {@link #decodeArray(String, GlobType)}: each element is handed to {@code consumer} as
+     * soon as it is read, without collecting the array.
+     */
     public static long decodeArray(String str, GlobType globType, Consumer<Glob> consumer) {
         return decodeArray(new NoLockStringReader(str), globType, consumer);
     }
 
+    /**
+     * Reads a JSON array of objects of {@code globType} from {@code reader}, handing each element to
+     * {@code consumer} as soon as it is read: suited to large documents. A {@code null} element is passed as
+     * {@code null}.
+     *
+     * @return the number of elements read, {@code null} ones included
+     */
     public static long decodeArray(Reader reader, GlobType globType, Consumer<Glob> consumer) {
         long count = 0;
         try {
@@ -162,12 +206,23 @@ public class GSonUtils {
         return count;
     }
 
+    /**
+     * Reads a JSON array of objects that may be of different types, each carrying its type in a
+     * {@code "_kind"} property, as written by {@link #encodeWithKind(Glob[])}. See
+     * {@link #decode(String, GlobTypeResolver)}. A {@code null} element gives a {@code null} entry.
+     */
     public static Glob[] decodeArray(Reader reader, GlobTypeResolver resolver) {
         List<Glob> globs = new ArrayList<>();
         decodeArray(reader, resolver, globs::add);
         return globs.toArray(new Glob[0]);
     }
 
+    /**
+     * Streaming form of {@link #decodeArray(Reader, GlobTypeResolver)}: each element, possibly {@code null},
+     * is handed to {@code consumer} as soon as it is read.
+     *
+     * @return the number of elements read, {@code null} ones included
+     */
     public static long decodeArray(Reader reader, GlobTypeResolver resolver, Consumer<Glob> consumer) {
         long count = 0;
         try {
@@ -215,6 +270,10 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Writes the values of a functional key as a JSON object, one property per field of the key; no
+     * {@code "_kind"}.
+     */
     public static String encode(FunctionalKey functionalKey) {
         StringBuilder stringBuilder = new StringBuilder();
         Writer out = new StringWriterToBuilder(stringBuilder);
@@ -222,10 +281,18 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Same as {@link #encode(Key, boolean) encode(key, false)}.
+     */
     public static String encode(Key key) {
         return encode(key, false);
     }
 
+    /**
+     * Writes a key as a JSON object holding only its key fields: {@code {"id":3}}.
+     *
+     * @param withKind whether to add a {@code "_kind"} property with the type name, first in the object
+     */
     public static String encode(Key key, boolean withKind) {
         StringBuilder stringBuilder = new StringBuilder();
         Writer out = new StringWriterToBuilder(stringBuilder);
@@ -233,12 +300,15 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Same as {@link #niceEncode(Glob, boolean) niceEncode(glob, false)}.
+     */
     public static String niceEncode(Glob glob) {
         return niceEncode(glob, false);
     }
 
     /**
-     * Like {@link #encode(Glob, boolean)}, indented for a human reader.
+     * Like {@link #encode(Glob, boolean)}, on several lines and indented by one space, for a human reader.
      */
     public static String niceEncode(Glob glob, boolean withKind) {
         StringBuilder stringBuilder = new StringBuilder();
@@ -251,6 +321,9 @@ public class GSonUtils {
      * Writes the description of a type as JSON: its name, its fields with their kinds and annotations, and the
      * types it depends on (nested Glob types, annotation types). Read it back with
      * {@link #decodeGlobType(String, GlobTypeResolver, boolean)}.
+     *
+     * @return a JSON array whose first element describes {@code globType}, or {@code null} if
+     * {@code globType} is {@code null}
      */
     public static String encodeGlobType(GlobType globType) {
         if (globType == null) {
@@ -278,6 +351,8 @@ public class GSonUtils {
      *                 throws {@code TypeNotFound}, {@code true} drops the annotation silently. Beware that
      *                 with {@code true} and a resolver that does not know {@code KeyField}, the rebuilt type
      *                 has no key.
+     * @throws ArrayIndexOutOfBoundsException if the document holds no type (JSON {@code null} or
+     *                                        {@code []}); use {@link #decodeOptGlobType} to accept that case
      */
     public static GlobType decodeGlobType(String json, GlobTypeResolver resolver, boolean ignore) {
         Gson gson = GlobsGson.createBuilder(resolver, ignore).create();
@@ -295,27 +370,54 @@ public class GSonUtils {
         return globTypeSet.globType.length == 0 ? Optional.empty() : Optional.of(globTypeSet.globType[0]);
     }
 
+    /**
+     * Same as {@link #encode(Glob)}, writing to {@code out}.
+     */
     public static void encode(Writer out, Glob glob) {
         encode(out, glob, false, false, false);
     }
 
+    /**
+     * Same as {@link #encode(Glob, boolean)}, writing to {@code out}.
+     */
     public static void encode(Writer out, Glob glob, boolean withKind) {
         encode(out, glob, withKind, false, false);
     }
 
+    /**
+     * Same as {@link #encode(Glob)}, appending to {@code out}.
+     */
     public static void encode(StringBuilder out, Glob glob) {
         encode(out, glob, false);
     }
 
+    /**
+     * Same as {@link #encode(Glob, boolean)}, appending to {@code out}.
+     */
     public static void encode(StringBuilder out, Glob glob, boolean withKind) {
         encode(out, glob, withKind, false);
     }
 
-    // pour éviter le sync de StringBuffer lorsqu'on utilise un StringWriter
+    /**
+     * Appends a Glob to {@code stringBuilder}, through {@link StringWriterToBuilder} to avoid the
+     * synchronization of a {@code StringWriter} (which writes to a {@code StringBuffer}).
+     *
+     * @param withKind whether to add a {@code "_kind"} property with the type name
+     * @param nice     whether to indent the output, as {@link #niceEncode(Glob, boolean)} does
+     */
     public static void encode(StringBuilder stringBuilder, Glob glob, boolean withKind, boolean nice) {
         encode(new StringWriterToBuilder(stringBuilder), glob, withKind, nice, false);
     }
 
+    /**
+     * Writes a Glob as a JSON object to {@code out}; every other {@code encode(Glob…)} variant ends here.
+     * The writer is neither flushed nor closed.
+     *
+     * @param withKind          whether to add a {@code "_kind"} property with the type name, first in the object
+     * @param nice              whether to indent the output
+     * @param hideSensitiveData whether to write the string fields annotated {@code JsonHideValue} as
+     *                          {@code "****"}, as {@link #encodeHidSensitiveData(Glob)} does
+     */
     public static void encode(Writer out, Glob glob, boolean withKind, boolean nice, boolean hideSensitiveData) {
         try {
             JsonWriter jsonWriter = new JsonWriter(out);
@@ -339,11 +441,14 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Writes any set of field values (a Glob, a key, a functional key…) as a JSON object, one property per
+     * set field; no {@code "_kind"}, since a {@code FieldValues} has no type of its own.
+     */
     public static void encodeFieldValues(Writer out, FieldValues fieldValues) {
         try {
             JsonWriter jsonWriter = new JsonWriter(out);
             jsonWriter.beginObject();
-            ;
             fieldValues.safeAccept(JsonFieldValueWithWriterVisitor.INSTANCE, jsonWriter);
             jsonWriter.endObject();
         } catch (IOException e) {
@@ -351,6 +456,12 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Writes a key as a JSON object holding only its key fields, to {@code out}.
+     *
+     * @param withKind whether to add a {@code "_kind"} property with the type name, first in the object
+     * @param nice     whether to indent the output
+     */
     public static void encode(Writer out, Key key, boolean withKind, boolean nice) {
         try {
             JsonWriter jsonWriter = new JsonWriter(out);
@@ -368,6 +479,11 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * The formatter used to read and write a date field: the pattern of its {@code JsonDateFormat}
+     * annotation, cached by pattern in {@link #CACHE_DATE}, or {@link DateTimeFormatter#ISO_DATE} without
+     * annotation. Used by the readers and writers of this module; useful to format a date the same way.
+     */
     public static DateTimeFormatter getCachedDateFormatter(DateField field) {
         DateTimeFormatter dateConverter;
         if (field.hasAnnotation(JsonDateFormat.UNIQUE_KEY)) {
@@ -385,7 +501,15 @@ public class GSonUtils {
         return dateConverter;
     }
 
+    /**
+     * Reads and writes the JSON string of a date-time field; see
+     * {@link #getCachedDateTimeFormatter(DateTimeField)}.
+     */
     public interface FormaterForDateTime {
+        /**
+         * @return the date-time, or {@code null} for the {@code nullValue} of the field's
+         * {@code JsonDateTimeFormat} annotation
+         */
         ZonedDateTime parse(String date);
 
         String format(ZonedDateTime date);
@@ -465,6 +589,20 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * The formatter used to read and write a date-time field, cached per field in {@link #CACHE_DATE_TIME}.
+     * Chosen from the field's {@code JsonDateTimeFormat} annotation, first match wins:
+     * <ol>
+     * <li>{@code useFastIso8601}: hand-written ISO-8601, nanoseconds and offset, followed by {@code [zone]}
+     *     when the zone is a region ({@code 2024-01-15T10:00:00.000000000+01:00[Europe/Paris]});</li>
+     * <li>{@code strictIso8601}: the same, without fraction of second nor {@code [zone]}
+     *     ({@code 2024-01-15T10:00:00+01:00});</li>
+     * <li>{@code format}: that {@link DateTimeFormatter} pattern; with {@code useLocalZone} the text carries no
+     *     zone and is read in the system default zone;</li>
+     * <li>otherwise, as without annotation, {@link DateTimeFormatter#ISO_DATE_TIME}.</li>
+     * </ol>
+     * When the annotation sets {@code nullValue}, reading that string (case-insensitive) gives {@code null}.
+     */
     public static FormaterForDateTime getCachedDateTimeFormatter(DateTimeField field) {
         final FormaterForDateTime formaterForDateTime = CACHE_DATE_TIME.get(field);
         if (formaterForDateTime != null) {
@@ -501,18 +639,35 @@ public class GSonUtils {
         return dateConverter;
     }
 
+    /**
+     * Writes an array of Globs as a JSON array, with {@code "_kind"} and with the string fields annotated
+     * {@code JsonHideValue} written as {@code "****"}: for logs. See {@link #encodeHidSensitiveData(Glob)}.
+     */
     public static String encodeHidSensitiveData(Glob[] glob) {
         return encode(glob, true, true);
     }
 
+    /**
+     * Same as {@link #encode(Glob[], boolean) encode(globs, true)}; read it back with
+     * {@link #decodeArray(Reader, GlobTypeResolver)}.
+     */
     public static String encodeWithKind(Glob[] glob) {
         return encode(glob, true, false);
     }
 
+    /**
+     * Same as {@link #encode(Glob[], boolean) encode(globs, false)}.
+     */
     public static String encodeWithoutKind(Glob[] glob) {
         return encode(glob, false, false);
     }
 
+    /**
+     * Writes an array of Globs, possibly of different types, as a compact JSON array of objects; a
+     * {@code null} element is written as {@code null}.
+     *
+     * @param withKind whether to add a {@code "_kind"} property with the type name to each object
+     */
     public static String encode(Glob[] glob, boolean withKind) {
         return encode(glob, withKind, false);
     }
@@ -524,18 +679,36 @@ public class GSonUtils {
         return stringBuilder.toString();
     }
 
+    /**
+     * Same as {@link #encode(Glob[], boolean) encode(globs, false)}, writing to {@code writer}.
+     */
     public static void encode(Writer writer, Glob[] glob) {
         encode(writer, glob, false, false);
     }
 
+    /**
+     * Same as {@link #encode(Glob[], boolean)}, writing to {@code writer}.
+     */
     public static void encode(Writer writer, Glob[] glob, boolean withKind) {
         encode(writer, glob, withKind, false);
     }
 
+    /**
+     * See {@link #encode(Writer, Collection, boolean, boolean)}.
+     */
     public static void encode(Writer writer, Glob[] glob, boolean withKind, boolean hideSensitiveData) {
         encode(writer, Arrays.asList(glob), withKind, hideSensitiveData);
     }
 
+    /**
+     * Writes Globs, possibly of different types, as a compact JSON array of objects to {@code writer}; a
+     * {@code null} element is written as {@code null}. The writer is neither flushed nor closed. To write
+     * Globs one at a time without collecting them first, use {@link WriteGlob}.
+     *
+     * @param withKind          whether to add a {@code "_kind"} property with the type name to each object
+     * @param hideSensitiveData whether to write the string fields annotated {@code JsonHideValue} as
+     *                          {@code "****"}
+     */
     public static void encode(Writer writer, Collection<Glob> glob, boolean withKind, boolean hideSensitiveData) {
         try {
             JsonWriter jsonWriter = new JsonWriter(writer);
@@ -566,16 +739,37 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * Rewrites any JSON document in compact form: whitespace removed, property order kept (not sorted).
+     * Handy in tests to compare an expected JSON written by hand with an actual one.
+     */
     public static String normalize(String json) {
         Gson gson = new Gson();
         return gson.toJson(JsonParser.parseReader(new NoLockStringReader(json)));
     }
 
+    /**
+     * Writes a JSON array of Globs one element at a time, for results too large to collect first:
+     * <pre>{@code
+     * GSonUtils.WriteGlob out = new GSonUtils.WriteGlob(writer, false);   // writes "["
+     * for (Glob glob : source) {
+     *     out.push(glob);
+     * }
+     * out.end();                                                          // writes "]"
+     * }</pre>
+     * Not thread-safe. {@code end()} neither flushes nor closes the writer. Unlike
+     * {@link #encode(Writer, Collection, boolean, boolean)}, {@code push} does not accept {@code null}.
+     */
     public static class WriteGlob {
         private final Writer writer;
         private final JsonWriter jsonWriter;
         private boolean withKind;
 
+        /**
+         * Opens the array, writing {@code "["} to {@code writer}.
+         *
+         * @param withKind whether to add a {@code "_kind"} property with the type name to each object
+         */
         public WriteGlob(Writer writer, boolean withKind) {
             this.writer = writer;
             jsonWriter = new JsonWriter(writer);
@@ -587,6 +781,9 @@ public class GSonUtils {
             }
         }
 
+        /**
+         * Writes one Glob as the next element of the array.
+         */
         public void push(Glob glob) {
             try {
                 jsonWriter.beginObject();
@@ -600,6 +797,9 @@ public class GSonUtils {
             }
         }
 
+        /**
+         * Closes the array, writing {@code "]"}.
+         */
         public void end() {
             try {
                 jsonWriter.endArray();
@@ -609,6 +809,11 @@ public class GSonUtils {
         }
     }
 
+    /**
+     * A {@link Writer} appending to a {@link StringBuilder}: a {@code StringWriter} without the
+     * synchronization of its underlying {@code StringBuffer}. Not thread-safe; {@code flush} and
+     * {@code close} do nothing.
+     */
     public static class StringWriterToBuilder extends Writer {
         private final StringBuilder stringBuilder;
 
@@ -646,6 +851,10 @@ public class GSonUtils {
 
     }
 
+    /**
+     * A {@link Reader} over a {@link String}: a {@code StringReader} without its lock. Supports
+     * {@code mark}/{@code reset}. Not thread-safe; {@code close} does nothing.
+     */
     public static class NoLockStringReader extends Reader {
         private final String str;
         private final int length;
