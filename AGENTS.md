@@ -50,9 +50,9 @@ usually has to be replicated in more than one of them.
    **not** honour custom `ToStringFieldJsonSerializer` (see the comment at the top of the class).
 
 2. **`GlobsGson.createBuilder(resolver)`** — a configured `Gson` with type-hierarchy adapters for
-   `Glob`, `GlobType`, `GlobTypeSet`, `ChangeSet` and `PreChangeSet`. Works over `JsonElement` trees
-   (`GSonVisitor`, `GlobGSonDeserializer.deserialize`). Required whenever a `GlobType`, a
-   `GlobTypeSet` or a `ChangeSet` is involved, or when globs are nested inside other Gson-serialized
+   `Glob`, `GlobType` and `GlobTypeSet` (the `ChangeSet` adapters are in globs-ui: `org.globsframework.ui.json.ChangeSetGson`). Works over `JsonElement` trees
+   (`GSonVisitor`, `GlobGSonDeserializer.deserialize`). Required whenever a `GlobType` or a
+   `GlobTypeSet` is involved, or when globs are nested inside other Gson-serialized
    objects. The `GlobType` adapter is stateful — do not share a builder across unrelated resolvers.
 
 3. **`GlobJsonService` / `JsonSerializerServiceImpl`** — pre-compiles, per `GlobType`, an array of
@@ -116,10 +116,7 @@ document back, resolving forward and circular references lazily by keeping the n
 
 ## ChangeSet
 
-`ChangeSetGsonAdapter` / `ChangeValuesGsonAdapter` serialize a `ChangeSet`. Reading is two-phase:
-`PreChangeSetGsonAdapter` produces a `PreChangeSet`, which only becomes a `ChangeSet` once the caller
-supplies a `GlobAccessor` (`preChangeSet.resolve(accessor)`) — needed because resolving a change
-requires access to existing globs, notably for union-typed key fields.
+The `ChangeSet` adapters (`ChangeSetGsonAdapter`, `PreChangeSetGsonAdapter`…) moved to globs-ui, with `ChangeSet`.
 
 ## Performance-sensitive code
 

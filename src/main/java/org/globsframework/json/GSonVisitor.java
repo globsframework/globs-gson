@@ -193,5 +193,5 @@ public abstract class GSonVisitor implements FieldVisitorWithTwoContext<JsonElem
                                    " is expected got : " + asJsonObject);
     }
 
-    abstract Glob readGlob(JsonObject jsonObject, GlobType globType);
+    protected abstract Glob readGlob(JsonObject jsonObject, GlobType globType);
 }

@@ -54,7 +54,7 @@ There are three implementations, on purpose:
 | | Use it for |
 | --- | --- |
 | `GSonUtils` | the default: streaming, no intermediate object graph |
-| `GlobsGson.createBuilder(resolver)` | a configured `Gson`, needed whenever a `GlobType`, a `GlobTypeSet` or a `ChangeSet` is involved, or when Globs are nested inside other Gson-serialized objects |
+| `GlobsGson.createBuilder(resolver)` | a configured `Gson`, needed whenever a `GlobType` or a `GlobTypeSet` is involved, or when Globs are nested inside other Gson-serialized objects |
 | `GlobJsonService` / `JsonSerializerServiceImpl` | repeated encode/decode of the same type — it pre-compiles one serializer per field — and the only path supporting `ToStringFieldJsonSerializer`, `JsonHideValue` and the `JsonFlatten*` family |
 
 They do not all support the same annotations; `AGENTS.md` has the coverage table.
@@ -178,9 +178,8 @@ they do not.
 
 ## ChangeSet
 
-`ChangeSet`s serialize through the Gson adapters. Reading is two-phase: a `PreChangeSet` comes back first
-and only becomes a `ChangeSet` once the caller supplies a `GlobAccessor` (`preChangeSet.resolve(accessor)`),
-because resolving a change needs access to the existing globs.
+The `ChangeSet` adapters are in globs-ui, next to `ChangeSet`: `org.globsframework.ui.json.ChangeSetGson.createBuilder(resolver)` adds them
+to the builder of this module.
 
 ## Building
 

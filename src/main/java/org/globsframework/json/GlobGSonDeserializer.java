@@ -27,7 +27,7 @@ public class GlobGSonDeserializer {
     }
 
     public static final GSonVisitor G_SON_VISITOR = new GSonVisitor() {
-        Glob readGlob(JsonObject jsonObject, GlobType globType) {
+        protected Glob readGlob(JsonObject jsonObject, GlobType globType) {
             return GlobGSonDeserializer.readGlob(jsonObject, globType);
         }
     };
